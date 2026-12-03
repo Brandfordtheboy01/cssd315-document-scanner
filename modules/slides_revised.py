@@ -31,10 +31,6 @@ def _render_slide_body(index: int):
             and saves a ready-to-share **PDF**.
             """
         )
-        st.info(
-            "**Presenter cue:** Introduce your group and state the goal in one sentence: "
-            "*\"We built a document scanner from scratch using Week 3 transformation matrices so any angled phone photo becomes a flat PDF.\"*"
-        )
 
     elif index == 1:
         st.markdown("## 📷 The Problem: Why Phone Photos Look Tilted")
@@ -57,9 +53,6 @@ def _render_slide_body(index: int):
                 - Even though the real paper is rectangular, the bottom looks **70 px wider** because it is closer to the camera!
                 """
             )
-        st.info(
-            "**Presenter cue:** Hold up a sheet of paper tilted slightly and point out that the top looks narrower than the bottom—that's the exact distortion our maths will undo."
-        )
 
     elif index == 2:
         st.markdown("## ➕ Week 3 Recap: Homogeneous Coordinates")
@@ -82,9 +75,6 @@ def _render_slide_body(index: int):
             r"\begin{bmatrix} 2 \\ 3 \\ 1 \end{bmatrix}"
             r"= \begin{bmatrix} 2 + 4 \\ 3 + 1 \\ 1 \end{bmatrix}"
             r"= \begin{bmatrix} 6 \\ 4 \\ 1 \end{bmatrix} \;\longrightarrow\; (6, 4)"
-        )
-        st.info(
-            "**Presenter cue:** Remind the class: *\"Adding the 1 is what lets us put every transform—including perspective—into a single 3×3 matrix.\"*"
         )
 
     elif index == 3:
@@ -121,9 +111,6 @@ def _render_slide_body(index: int):
                 - Dividing by $w'$ stretches the narrower far edge back out so all 4 corners become **90° right angles**.
                 """
             )
-        st.info(
-            "**Presenter cue:** Mention that you will prove this live in **Mode 2 (Theory Lab)**—showing the 3-point affine scan slanted vs. the 4-point homography scan perfectly squared."
-        )
 
     elif index == 4:
         st.markdown("## 🔍 Step 1: Finding the 4 Page Corners")
@@ -137,9 +124,6 @@ def _render_slide_body(index: int):
             4. **Order the 4 Corners:** Always sorted as **Top-Left → Top-Right → Bottom-Right → Bottom-Left**.
             5. **Manual Fallback:** If shadows or a busy desk confuse auto-detection, the user can adjust the 4 corners with sliders.
             """
-        )
-        st.info(
-            "**Presenter cue:** Point out the handbook rule: *\"OpenCV is only used to help find the edges—all the homography and warping maths next is our own code.\"*"
         )
 
     elif index == 5:
@@ -168,9 +152,6 @@ def _render_slide_body(index: int):
             "- $v$-row (`v = 0`):   `[0, 0, 0, 520, 110, 1, 0, 0] = 0`\n"
             "Do this for all 4 corners → 8 rows → solve once in NumPy → we get $H$!"
         )
-        st.info(
-            "**Presenter cue:** Keep it simple: *\"8 unknowns need 8 equations. 4 corners give 2 equations each (one for x, one for y), and NumPy solves the 8×8 system for us.\"*"
-        )
 
     elif index == 6:
         st.markdown("## 🔄 Step 3: Inverse Mapping (Why We Go Backwards)")
@@ -197,9 +178,6 @@ def _render_slide_body(index: int):
             r"\begin{bmatrix} x' \\ y' \\ w' \end{bmatrix} = H^{-1} \begin{bmatrix} u \\ v \\ 1 \end{bmatrix}"
             r"\;\longrightarrow\; (x, y) = \left(\frac{x'}{w'},\; \frac{y'}{w'}\right)"
         )
-        st.info(
-            "**Presenter cue:** One-liner to remember: *\"Forward mapping leaves holes; inverse mapping checks every output pixel and looks back into the photo, so nothing is missed.\"*"
-        )
 
     elif index == 7:
         st.markdown("## 🎨 Step 4: Bilinear Interpolation (Smooth Text)")
@@ -219,9 +197,6 @@ def _render_slide_body(index: int):
             "- Weights: `0.7×0.2 = 0.14`, `0.3×0.2 = 0.06`, `0.7×0.8 = 0.56`, `0.3×0.8 = 0.24` (always sum to **1.0**)\n"
             "- Output brightness = `0.14(200) + 0.06(180) + 0.56(60) + 0.24(40) = 82.0` → smooth, readable letters!"
         )
-        st.info(
-            "**Presenter cue:** Explain it as a weighted average: *\"The closer you are to one of the 4 neighbouring pixels, the more weight it gets.\"*"
-        )
 
     elif index == 8:
         st.markdown("## ✨ Step 5: Clean-Up Filters & Multi-Page PDF")
@@ -234,9 +209,6 @@ def _render_slide_body(index: int):
             - **Colour Enhance (CLAHE):** Boosts contrast while keeping original ink/highlight colours.
             - **PDF Export:** Saves a single scan or combines multiple scanned pages into one **PDF**.
             """
-        )
-        st.info(
-            "**Presenter cue:** Highlight that shadow removal works by dividing the image by a heavily blurred version of itself, turning both bright paper and shadowed paper into clean white."
         )
 
     elif index == 9:
@@ -258,9 +230,6 @@ def _render_slide_body(index: int):
                 - **Mode 3 (Course Benchmark)** runs all 20 automatically and reports the exact success rate and where manual fallback is needed.
                 """
             )
-        st.info(
-            "**Presenter cue:** Be honest about hard cases (busy desks, low contrast, shadows)—that's why the manual corner fallback exists!"
-        )
 
     elif index == 10:
         st.markdown("## 🚀 Live Demo & Class Activity")
@@ -274,15 +243,12 @@ def _render_slide_body(index: int):
             """
         )
         st.success("**Class Activity:** Volunteers photograph a page with their phone—we scan it live on screen!")
-        st.info(
-            "**Presenter cue:** Use the sidebar on the left to switch straight into Mode 1, Mode 2, and Mode 3."
-        )
 
 
 def render_slides():
     st.markdown('<p class="main-header">🖥️ Presentation Slide Deck</p>', unsafe_allow_html=True)
     st.markdown(
-        '<p class="sub-header">Simple, Course-Aligned Edition • CSSD 315 Computer Graphics • '
+        '<p class="sub-header">CSSD 315 Computer Graphics • '
         'Week 3: Transformations • Brief 6: Document Scanner App</p>',
         unsafe_allow_html=True,
     )
