@@ -162,19 +162,13 @@ def _render_slide_body(index: int):
         st.markdown("## 🎨 Step 4: Bilinear Interpolation (Smooth Text)")
         st.markdown(
             """
-            Inverse mapping usually lands **between** pixels—for example at `(10.3, 20.8)` instead of a whole number.
+            When inverse mapping looks backwards into the original photograph, the exact spot it points to almost always falls **between** four real pixels rather than neatly on top of one:
 
-            - **Nearest-neighbour** just picks 1 pixel → text looks jagged and blocky.
-            - **Bilinear interpolation** blends the **4 surrounding pixels** using the decimal offsets $dx = 0.3$ and $dy = 0.8$:
+            - **Nearest-Neighbour (Blocky):** Simply copies whichever single pixel is closest, which makes small letters and thin lines look jagged and stair-stepped.
+            - **Bilinear Interpolation (Smooth):** Blends the colours of the **four surrounding pixels** based on how close the mapped point is to each one—closer neighbours have more influence, farther ones have less.
+
+            **How this relates to the app:** Our custom `warp` module applies bilinear interpolation to every pixel on the flattened page so printed text, handwriting, and lines stay sharp and easy to read.
             """
-        )
-        st.latex(
-            r"I = (1-dx)(1-dy)I_{\text{TL}} + dx(1-dy)I_{\text{TR}} + (1-dx)dy\,I_{\text{BL}} + dx\,dy\,I_{\text{BR}}"
-        )
-        st.success(
-            "**Quick Example:** Suppose the 4 surrounding pixel brightnesses are `200, 180, 60, 40` and `(dx, dy) = (0.3, 0.8)`:\n"
-            "- Weights: `0.7×0.2 = 0.14`, `0.3×0.2 = 0.06`, `0.7×0.8 = 0.56`, `0.3×0.8 = 0.24` (always sum to **1.0**)\n"
-            "- Output brightness = `0.14(200) + 0.06(180) + 0.56(60) + 0.24(40) = 82.0` → smooth, readable letters!"
         )
 
     elif index == 8:
