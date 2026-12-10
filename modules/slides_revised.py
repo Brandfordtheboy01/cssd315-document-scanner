@@ -7,10 +7,10 @@ SLIDES = [
     "1. Title — DocuScan: Document Scanner App",
     "2. The Problem — Why Phone Photos Look Tilted",
     "3. Week 3 Recap — Homogeneous Coordinates",
-    "4. Affine vs. Homography (Why 3 Points Fail)",
-    "5. Step 1 — Finding the 4 Page Corners",
-    "6. Step 2 — Solving the 3×3 Homography (Worked Example)",
-    "7. Step 3 — Inverse Mapping (No Holes!)",
+    "4. Affine vs. Homography (Why Three Corners Fail)",
+    "5. Step 1 — Finding the Page Corners",
+    "6. Step 2 — Calculating the Homography",
+    "7. Step 3 — Inverse Mapping (No Gaps or Holes)",
     "8. Step 4 — Bilinear Interpolation (Smooth Text)",
     "9. Step 5 — Clean-Up Filters & PDF Export",
     "10. Testing — OpenCV Check & 20-Photo Benchmark",
@@ -78,105 +78,84 @@ def _render_slide_body(index: int):
         )
 
     elif index == 3:
-        st.markdown("## 📐 Affine vs. Homography (Why 3 Points Fail)")
+        st.markdown("## 📐 Affine vs. Homography (Why Three Corners Fail)")
         col1, col2 = st.columns(2)
         with col1:
-            st.error("### ❌ Affine Transform (3 points)")
-            st.latex(
-                r"\begin{bmatrix} x' \\ y' \\ 1 \end{bmatrix} = "
-                r"\begin{bmatrix} a & b & t_x \\ c & d & t_y \\ 0 & 0 & 1 \end{bmatrix}"
-                r"\begin{bmatrix} x \\ y \\ 1 \end{bmatrix}"
-            )
+            st.error("### ❌ Affine Transform (Three Corners)")
             st.markdown(
                 """
-                - Bottom row is **locked** to `[0, 0, 1]`.
-                - **6 unknowns** → needs only **3 corners**.
-                - **Parallel lines always stay parallel.**
-                - A rectangle can only become a parallelogram—**never** a trapezoid!
-                - So if you match 3 corners of a tilted page, the **4th corner always misses**.
+                - Always keeps **parallel lines parallel**.
+                - Can move, rotate, resize, or slant a shape, turning a rectangle into a slanted parallelogram—**never** a trapezoid.
+                - Because a tilted phone photo makes the far edge look narrower than the near edge, matching three corners always leaves the **fourth corner out of place**.
                 """
             )
         with col2:
-            st.success("### ✅ Homography / Projective (4 points)")
-            st.latex(
-                r"\begin{bmatrix} u' \\ v' \\ w' \end{bmatrix} = "
-                r"\begin{bmatrix} h_{11} & h_{12} & h_{13} \\ h_{21} & h_{22} & h_{23} \\ h_{31} & h_{32} & 1 \end{bmatrix}"
-                r"\begin{bmatrix} x \\ y \\ 1 \end{bmatrix}"
-            )
+            st.success("### ✅ Homography / Projective (Four Corners)")
             st.markdown(
                 """
-                - Bottom row is **unlocked**: `[h31, h32, 1]`.
-                - **8 unknowns** → uses all **4 corners**.
-                - After multiplying, we **divide by $w'$**: $(u, v) = (u'/w',\\; v'/w')$.
-                - Dividing by $w'$ stretches the narrower far edge back out so all 4 corners become **90° right angles**.
+                - Accounts for **camera perspective and depth**, allowing converging lines to be straightened back out.
+                - Uses **all four corners** of the page to pull the narrower far edge back out to match the wider near edge.
+                - Turns a tilted trapezoid back into a clean, straight-edged rectangle.
                 """
             )
+        st.markdown(
+            "**How this relates to the app:** DocuScan always uses a full four-corner homography so handouts come out straight. "
+            "You can see this difference live in **Mode 2 (Theory Lab)**, where the affine scan stays visibly slanted while the homography scan squares up cleanly."
+        )
 
     elif index == 4:
-        st.markdown("## 🔍 Step 1: Finding the 4 Page Corners")
+        st.markdown("## 🔍 Step 1: Finding the Page Corners")
         st.markdown(
             """
-            Before we can straighten the page, the app locates its 4 corners in the photo:
+            Before DocuScan can straighten a handout, it needs to locate where the paper sits in the photograph:
 
-            1. **Greyscale & Blur:** Remove colour and smooth out small desk texture/noise.
-            2. **Canny Edge Detection (OpenCV):** Finds sharp jumps in brightness (e.g., dark desk → white paper).
-            3. **Contours & Polygon Fit:** Picks the largest **4-sided shape** as the page outline.
-            4. **Order the 4 Corners:** Always sorted as **Top-Left → Top-Right → Bottom-Right → Bottom-Left**.
-            5. **Manual Fallback:** If shadows or a busy desk confuse auto-detection, the user can adjust the 4 corners with sliders.
+            1. **Greyscale & Blur:** Strips out colour distractions and gently smooths desk grain or camera noise.
+            2. **Edge Detection (OpenCV):** Highlights sharp jumps in brightness—such as the contrast between a darker desk and bright white paper.
+            3. **Outline & Corner Detection:** Traces closed shapes and picks the largest four-sided outline as the page boundary.
+            4. **Consistent Corner Ordering:** Labels the corners in a fixed clockwise order—**Top-Left, Top-Right, Bottom-Right, Bottom-Left**—so the scan never flips or twists.
+            5. **Manual Fallback:** If shadows, fingers, or a cluttered desk confuse automatic detection, the user can switch to manual mode and fine-tune each corner with sliders.
+
+            **How this relates to the app:** OpenCV is only used here to help spot the page boundary; everything that follows—computing the perspective mapping and warping the image—is our own custom code.
             """
         )
 
     elif index == 5:
-        st.markdown("## 🧮 Step 2: Solving the 3×3 Homography (Worked Example)")
+        st.markdown("## 🧮 Step 2: Calculating the Homography")
         st.markdown(
             """
-            Our $3 \\times 3$ matrix $H$ has **9 numbers**. We fix $h_{33} = 1$, leaving **8 unknowns**:
-            """
-        )
-        st.latex(
-            r"u = \frac{h_{11}x + h_{12}y + h_{13}}{h_{31}x + h_{32}y + 1}, \qquad "
-            r"v = \frac{h_{21}x + h_{22}y + h_{23}}{h_{31}x + h_{32}y + 1}"
-        )
-        st.markdown(
-            """
-            Multiply both sides by the bottom to turn each corner $(x, y) \\to (u, v)$ into **2 linear equations**:
-            - **Equation for $u$:** $h_{11}x + h_{12}y + h_{13} - h_{31}(ux) - h_{32}(uy) = u$
-            - **Equation for $v$:** $h_{21}x + h_{22}y + h_{23} - h_{31}(vx) - h_{32}(vy) = v$
+            Once the four corners of the page are found in the photo, DocuScan needs a rule that translates every point on the tilted sheet to its matching spot on a flat page:
 
-            **4 corners × 2 equations = 8 equations** → an $8 \\times 8$ system $A\\mathbf{h} = \\mathbf{b}$, solved with `numpy.linalg.solve(A, b)`.
+            - **Matching Landmarks:** The app pairs each detected corner from the angled photograph with the corresponding corner of a clean, flat output rectangle.
+            - **Solving the Perspective Rule:** Using those four corner pairs, our custom `homography` module builds and solves a system of linear equations in Python (with NumPy) to find the exact projective transformation.
+            - **Why All Four Corners Matter:** Every corner adds essential information about how the camera was tilted, allowing the app to undo perspective distortion evenly across the whole page.
+
+            **How this relates to the app:** Whenever you press **Process & Generate Scan**, DocuScan calculates this homography from scratch using our own solver rather than calling OpenCV's built-in shortcut.
             """
-        )
-        st.success(
-            "**Simple Worked Example (Top-Right corner):** Suppose photo corner `(520, 110)` maps to flat page corner `(400, 0)`:\n"
-            "- $u$-row (`u = 400`): `[520, 110, 1, 0, 0, 0, -208000, -44000] = 400`\n"
-            "- $v$-row (`v = 0`):   `[0, 0, 0, 520, 110, 1, 0, 0] = 0`\n"
-            "Do this for all 4 corners → 8 rows → solve once in NumPy → we get $H$!"
         )
 
     elif index == 6:
-        st.markdown("## 🔄 Step 3: Inverse Mapping (Why We Go Backwards)")
+        st.markdown("## 🔄 Step 3: Inverse Mapping (No Gaps or Holes)")
         col1, col2 = st.columns(2)
         with col1:
             st.error("### ❌ Forward Mapping (Leaves Holes)")
             st.markdown(
                 """
-                - Push each **input photo** pixel forward using $H$.
-                - When stretching a small far edge into a wider flat edge, pixels spread apart.
-                - **Result:** Empty black gaps / holes in the output scan!
+                - Takes each pixel from the **tilted photo** and pushes it forward onto the flat page.
+                - When the narrower far edge of the page is stretched wider, pixels spread apart.
+                - **Result:** Unpainted black gaps and cracks appear across the finished scan.
                 """
             )
         with col2:
             st.success("### ✅ Inverse Mapping (Every Pixel Filled)")
             st.markdown(
                 """
-                - Visit **every pixel $(u, v)$** in the clean output page.
-                - Multiply by the inverse matrix $H^{-1}$ to ask: *"Where did this pixel come from in the photo?"*
-                - **Result:** Zero holes—every single output pixel gets a colour!
+                - Starts from the **blank flat output page** and visits every single output pixel in order.
+                - Uses the reverse homography to look backwards into the original photo and ask: *"Where did this spot come from?"*
+                - **Result:** Every pixel on the output page is guaranteed to be filled—zero holes.
                 """
             )
-        st.latex(
-            r"\begin{bmatrix} x' \\ y' \\ w' \end{bmatrix} = H^{-1} \begin{bmatrix} u \\ v \\ 1 \end{bmatrix}"
-            r"\;\longrightarrow\; (x, y) = \left(\frac{x'}{w'},\; \frac{y'}{w'}\right)"
+        st.markdown(
+            "**How this relates to the app:** Our custom `warp` module uses inverse mapping across the entire output page so even heavily tilted photos come out solid and complete."
         )
 
     elif index == 7:
